@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEEL | AIGC 作品集</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;900&family=Syncopate:wght@700&display=swap');
+        
+        :root {
+            --cursor-size: 8px;
+            --primary-color: #3b82f6;
+            --toxic-pink: #ff007f;
+            /* 替换纯黑为深蓝灰 */
+            --bg-color: #0d1117;
+            /* 提取自专辑的深粉调 */
+            --music-bg-color: #2d0016; 
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: #ffffff;
+            scroll-behavior: smooth;
+            cursor: none;
+            overflow-x: hidden;
+            transition: background-color 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 音乐模式背景：移除黑色，使用纯粉色系渐变 */
+        body.music-theme { 
+            background: radial-gradient(circle at center, #4d0026 0%, #2d0016 100%);
+            background-color: var(--music-bg-color); 
+        }
+
+        /* 自定义鼠标指针 */
+        #custom-cursor {
+            width: var(--cursor-size);
+            height: var(--cursor-size);
+            background: white;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.15s ease-out, background-color 0.3s ease;
+        }
+
+        #cursor-follower {
+            width: 24px;
+            height: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            transition: transform 0.1s ease-out;
+        }
+
+        .cursor-hover #custom-cursor { transform: scale(3.5); opacity: 0.8; }
+
+        /* 背景视频层 */
+        .video-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -2;
+            overflow: hidden;
+        }
+        .video-bg video {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            opacity: 0.4;
+            filter: brightness(0.6) saturate(1.2);
+        }
+
+        /* 通用的白色毛玻璃，替代黑色底 */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* PEEL 文本效果 */
+        .peel-text {
+            font-family: 'Syncopate', sans-serif;
+            font-weight: 900;
+            letter-spacing: -0.05em;
+            background: linear-gradient(to bottom, #fff, #999);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.2));
+        }
+
+        /* 视频窗口容器 */
+        .video-window {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+            transition: transform 0.5s ease;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .video-window:hover { transform: translateY(-5px) scale(1.02); }
+
+        /* 3D 专辑效果 */
+        .album-perspective {
+            perspective: 1200px;
+        }
+
+        .album-box {
+            width: 320px;
+            height: 320px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+            box-shadow: 0 40px 80px rgba(255, 0, 127, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #1a000d;
+        }
+
+        .album-box::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 50%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .track-list {
+            max-height: 0;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+        }
+
+        .album-container:hover .track-list {
+            max-height: 800px;
+            opacity: 1;
+            transform: translateY(0);
+            margin-top: 2rem;
+            pointer-events: auto;
+        }
+
+        /* 音乐模式样式 */
+        .toxic-text {
+            font-family: 'Syncopate', sans-serif;
+            font-size: clamp(2rem, 8vw, 6rem); 
+            line-height: 1.2;
+            font-weight: 900;
+            background: linear-gradient(135deg, #fff, #ff66b2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            filter: drop-shadow(0 0 20px rgba(255, 102, 178, 0.4));
+        }
+
+        /* 进度条样式 */
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+            position: relative;
+            cursor: pointer;
+            transition: height 0.2s;
+        }
+        .progress-container:hover {
+            height: 6px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: #ff007f;
+            border-radius: 2px;
+            width: 0%;
+            position: relative;
+        }
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.8);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .progress-container:hover .progress-bar::after {
+            opacity: 1;
+        }
+
+        /* 基于粉色的玻璃效果 */
+        .music-glass {
+            background: rgba(255, 102, 178, 0.08);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            #custom-cursor, #cursor-follower { display: none; }
+            body { cursor: auto; }
+        }
+    </style>
+</head>
+<body class="design-theme">
+
+    <div id="custom-cursor"></div>
+    <div id="cursor-follower"></div>
+
+    <!-- 背景视频 -->
+    <div class="video-bg" id="global-video-bg">
+        <video autoplay muted loop playsinline id="bg-video-element">
+            <source src="https://toxic-aigc-assets.oss-cn-shenzhen.aliyuncs.com/lay%20it%20down.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="fixed top-0 w-full z-50 glass py-3 px-8 flex justify-between items-center">
+        <div class="leading-none interactive" id="logo">
+            <span class="text-lg font-black tracking-tighter">创意空间</span>
+            <span class="block text-[9px] font-bold opacity-60 tracking-widest -mt-1 uppercase">CREATIVE.</span>
+        </div>
+        
+        <button id="mode-toggle" class="px-5 py-1.5 rounded-full bg-white text-[#0d1117] hover:bg-pink-100 transition-all interactive text-right">
+            <span class="block text-xs font-bold leading-none">进入音乐模式</span>
+            <span class="block text-[7px] font-bold opacity-60 uppercase mt-0.5">ENTER MUSIC MODE</span>
+        </button>
+    </nav>
+
+    <!-- 主体内容 -->
+    <main class="min-h-screen flex flex-col justify-center items-center px-4 py-24 relative">
+        
+        <!-- 设计师模式 (PEEL 作品集) -->
+        <div id="design-hero" class="text-center w-full max-w-6xl">
+            <!-- 保留 AIGC 视觉艺术家 标签 -->
+            <div class="inline-block px-3 py-0.5 mb-6 border border-blue-400/40 rounded-full text-[10px] font-bold tracking-widest text-blue-300 uppercase bg-blue-400/5">
+                AIGC 视觉艺术家 <span class="ml-1 opacity-50">DIGITAL ARTIST</span>
+            </div>
+            
+            <div class="flex flex-col lg:flex-row items-center gap-12">
+                <div class="lg:w-1/2 text-left">
+                    <h1 class="peel-text text-8xl md:text-9xl mb-1 leading-none uppercase">PEEL</h1>
+                    <div class="text-xs font-bold tracking-[0.5em] opacity-40 uppercase mb-8 ml-1">PORTFOLIO</div>
+                    
+                    <div class="w-12 h-[1px] bg-white/20 mb-8"></div>
+                    
+                    <p class="text-sm opacity-50 max-w-xs leading-relaxed italic">
+                        Selected works focused on digital aesthetics and artificial intelligence.
+                    </p>
+                </div>
+
+                <div class="lg:w-1/2 w-full">
+                    <div class="video-window glass aspect-video group">
+                        <video autoplay muted loop playsinline class="w-full h-full object-cover">
+                            <source src="https://toxic-aigc-assets.oss-cn-shenzhen.aliyuncs.com/lay%20it%20down.mp4" type="video/mp4">
+                        </video>
+                        <div class="absolute top-4 left-4 flex gap-2">
+                            <div class="w-2 h-2 rounded-full bg-white/20"></div>
+                            <div class="w-2 h-2 rounded-full bg-white/10"></div>
+                            <div class="w-2 h-2 rounded-full bg-white/5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 音乐模式 (AI 音乐专辑) -->
+        <div id="music-hero" class="hidden flex flex-col items-center w-full max-w-5xl">
+            <h1 class="toxic-text mb-8 text-center">AI 音乐专辑展示</h1>
+            
+            <div class="album-container w-full flex flex-col items-center">
+                <!-- 3D 专辑封面 -->
+                <div class="album-perspective">
+                    <div class="album-box interactive" id="main-album">
+                        <img id="cover-img" src="" alt="Album Cover" class="w-full h-full object-cover shadow-2xl">
+                    </div>
+                </div>
+
+                <!-- 播放器控件 -->
+                <div class="w-full max-w-xl mt-12 px-6 py-6 music-glass rounded-2xl">
+                    <div class="flex justify-between items-end mb-4">
+                        <div>
+                            <h3 id="current-title" class="text-lg font-bold tracking-tight">未在播放</h3>
+                            <p class="text-[10px] opacity-60 uppercase tracking-widest">Digital AI Audio</p>
+                        </div>
+                        <div class="text-right font-mono text-[10px] opacity-70">
+                            <span id="current-time">00:00</span> / <span id="total-time">00:00</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 进度条 -->
+                    <div class="progress-container interactive" id="progress-container">
+                        <div class="progress-bar" id="progress-bar"></div>
+                    </div>
+                </div>
+
+                <!-- 曲目列表 -->
+                <div id="track-list-container" class="track-list w-full max-w-xl space-y-2"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const CONFIG = {
+            albumCover: "https://toxic-aigc-assets.oss-cn-shenzhen.aliyuncs.com/IMG_0986.JPG",
+            tracks: [
+                { id: 1, title: "TOXIC 女团版", duration: "03:42", url: "https://toxic-aigc-assets.oss-cn-shenzhen.aliyuncs.com/TOXIC.mp3" },
+                { id: 2, title: "天若有情", duration: "04:15", url: "https://toxic-aigc-assets.oss-cn-shenzhen.aliyuncs.com/%E5%A4%A9%E8%8B%A5%E6%9C%89%E6%83%85.wav" },
+                { id: 3, title: "模特", duration: "02:58", url: "https://toxic-aigc-assets.oss-cn-shenzhen.aliyuncs.com/%E5%8F%AF%E5%8F%91%E5%B8%83.wav" }
+            ]
+        };
+
+        const cursor = document.getElementById('custom-cursor');
+        const follower = document.getElementById('cursor-follower');
+        const body = document.body;
+        const toggleBtn = document.getElementById('mode-toggle');
+        const designHero = document.getElementById('design-hero');
+        const musicHero = document.getElementById('music-hero');
+        const albumBox = document.getElementById('main-album');
+        const coverImg = document.getElementById('cover-img');
+        const trackListContainer = document.getElementById('track-list-container');
+        const globalBg = document.getElementById('global-video-bg');
+
+        // 播放器元素
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const currentTimeEl = document.getElementById('current-time');
+        const totalTimeEl = document.getElementById('total-time');
+        const currentTitleEl = document.getElementById('current-title');
+
+        let isMusicMode = false;
+        let currentAudio = new Audio();
+        let currentTrackId = null;
+
+        // 初始化
+        coverImg.src = CONFIG.albumCover;
+        renderTracks();
+
+        function renderTracks() {
+            trackListContainer.innerHTML = CONFIG.tracks.map(track => `
+                <div class="track-item p-4 flex items-center justify-between interactive group rounded-xl border-b border-white/5 hover:bg-white/10 transition-all" data-id="${track.id}" onclick="handleTrackClick(${track.id})">
+                    <div class="flex items-center space-x-4">
+                        <span class="text-xs opacity-40 font-mono">0${track.id}</span>
+                        <span class="font-bold tracking-tight text-sm text-white/90">${track.title}</span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-[10px] opacity-40 font-mono">${track.duration}</span>
+                        <div class="play-trigger w-7 h-7 rounded-full border border-pink-500/30 flex items-center justify-center group-hover:bg-pink-600 group-hover:border-transparent transition-all">
+                            <svg id="icon-${track.id}" width="10" height="10" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 音频逻辑 ---
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return "00:00";
+            const min = Math.floor(seconds / 60);
+            const sec = Math.floor(seconds % 60);
+            return `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+        }
+
+        currentAudio.ontimeupdate = () => {
+            const { currentTime, duration } = currentAudio;
+            if (!duration) return;
+            const progressPercent = (currentTime / duration) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+            currentTimeEl.textContent = formatTime(currentTime);
+            totalTimeEl.textContent = formatTime(duration);
+        };
+
+        progressContainer.addEventListener('click', (e) => {
+            if (!currentAudio.src) return;
+            const width = progressContainer.clientWidth;
+            const clickX = e.offsetX;
+            const duration = currentAudio.duration;
+            currentAudio.currentTime = (clickX / width) * duration;
+        });
+
+        window.handleTrackClick = (id) => {
+            const track = CONFIG.tracks.find(t => t.id === id);
+            if (currentTrackId === id) {
+                if (currentAudio.paused) { 
+                    currentAudio.play(); 
+                    updateUI(id, true); 
+                } else { 
+                    currentAudio.pause(); 
+                    updateUI(id, false); 
+                }
+                return;
+            }
+            
+            currentAudio.pause();
+            currentAudio.src = track.url;
+            currentTitleEl.textContent = track.title;
+            currentAudio.play().catch(e => console.log("Play blocked"));
+            currentTrackId = id;
+            updateUI(id, true);
+        };
+
+        function updateUI(id, isPlaying) {
+            const icons = document.querySelectorAll('[id^="icon-"]');
+            icons.forEach(i => i.innerHTML = '<path d="M8 5v14l11-7z"/>');
+            const icon = document.getElementById(`icon-${id}`);
+            if(!icon) return;
+            icon.innerHTML = isPlaying ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+        }
+
+        // --- 交互逻辑 ---
+        albumBox.addEventListener('mousemove', (e) => {
+            if(!isMusicMode) return;
+            const rect = albumBox.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = (y - centerY) / 10;
+            const rotateY = (centerX - x) / 10;
+            albumBox.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+        });
+
+        albumBox.addEventListener('mouseleave', () => {
+            albumBox.style.transform = `rotateX(0deg) rotateY(0deg) scale(1)`;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            const { clientX: x, clientY: y } = e;
+            cursor.style.left = `${x}px`; cursor.style.top = `${y}px`;
+            follower.animate({ left: `${x - 12}px`, top: `${y - 12}px` }, { duration: 500, fill: "forwards" });
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            isMusicMode = !isMusicMode;
+            if (isMusicMode) {
+                body.classList.add('music-theme');
+                toggleBtn.innerHTML = '<span class="block text-xs font-bold leading-none">退出系统</span><span class="block text-[7px] font-bold opacity-60 uppercase mt-0.5">EXIT SYSTEM</span>';
+                designHero.classList.add('hidden');
+                musicHero.classList.remove('hidden');
+                globalBg.classList.add('hidden');
+            } else {
+                currentAudio.pause();
+                body.classList.remove('music-theme');
+                toggleBtn.innerHTML = '<span class="block text-xs font-bold leading-none">进入音乐模式</span><span class="block text-[7px] font-bold opacity-60 uppercase mt-0.5">ENTER MUSIC MODE</span>';
+                musicHero.classList.add('hidden');
+                designHero.classList.remove('hidden');
+                globalBg.classList.remove('hidden');
+            }
+        });
+
+        document.addEventListener('mouseover', (e) => { 
+            if (e.target.classList.contains('interactive') || e.target.closest('.interactive')) 
+                body.classList.add('cursor-hover'); 
+        });
+        document.addEventListener('mouseout', (e) => { 
+            if (e.target.classList.contains('interactive') || e.target.closest('.interactive')) 
+                body.classList.remove('cursor-hover'); 
+        });
+    </script>
+</body>
+</html>
